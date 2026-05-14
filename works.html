@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WORKS | 레아건축사사무소</title>
+<meta name="description" content="용인을 중심으로 미니멀리즘 건축을 추구합니다. 단독주택, 지식산업센터, 리모델링 설계 전문 레아건축사사무소.">
+<meta name="keywords" content="건축사사무소, 용인건축사, 광교건축사, 단독주택설계, 건축설계, 리모델링, 레아건축">
+<link rel="canonical" href="https://leaarch.co.kr/works.html">
+
+    <!-- Tailwind CSS 불러오기 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 애플 스타일의 폰트 및 부드러운 스크롤 적용 */
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            background-color: #ffffff;
+            color: #111111;
+        }
+        .fade-in {
+            animation: fadeIn 1.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+ <!-- 🔥 파비콘(Favicon) 추가 코드 -->
+    <link rel="icon" href="images/common/favicon.webp" type="image/png">
+    <link rel="apple-touch-icon" href="images/common/favicon.webp"> <!-- 아이폰/아이패드 바탕화면 바로가기 추가용 -->
+
+</head>
+<body class="antialiased">
+
+    <!-- 1. 네비게이션 바 (라이트 테마 적용 완료) -->
+    <nav class="fixed w-full z-50 bg-white/80 backdrop-blur-md border-b border-gray-100 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            
+            <!-- 검은색 로고 적용 및 alt 중복 오타 수정 -->
+            <a href="index.html" class="flex items-center">
+                <img src="images/common/logo.webp" alt="레아건축사사무소 공식 브랜드 로고 디자인" class="h-6 md:h-8 w-auto object-contain transition-transform hover:scale-105">
+            </a>
+            
+            <!-- 데스크탑 메뉴 (회색 글씨 -> 마우스 올리면 검은색) -->
+            <div class="hidden md:flex space-x-8 text-m font-medium text-gray-600">
+                <a href="about.html" class="hover:text-black transition">ABOUT</a>
+                <a href="services.html" class="hover:text-black transition">SERVICES</a>
+                <!-- 현재 WORKS 페이지이므로 기본적으로 까맣고 굵게 표시 -->
+                <a href="works.html" class="text-black font-semibold transition">WORKS</a>
+                <a href="contact.html" class="hover:text-black transition">CONTACT</a>
+            </div>
+
+            <!-- 모바일 햄버거 버튼 (배경이 하야니 아이콘은 검은색) -->
+            <button id="mobile-menu-btn" aria-label="메뉴 열기" class="md:hidden text-black focus:outline-none">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 8h16M4 16h16"></path>
+                </svg>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 모바일 슬라이드 메뉴판 (기존과 동일) -->
+    <div id="mobile-menu" class="fixed inset-0 z-[60] bg-white transform translate-x-full transition-transform duration-500 ease-in-out flex flex-col md:hidden">
+        <div class="px-6 py-4 flex justify-between items-center border-b border-gray-100">
+            <!-- 모바일 메뉴 내부 로고도 검은색으로 맞춤 -->
+            <a href="index.html" class="flex items-center">
+                <img src="images/common/logo.webp" alt="레아건축사사무소 공식 브랜드 로고 디자인" class="h-6 w-auto object-contain">
+            </a>
+            <button id="mobile-close-btn"  aria-label="메뉴 닫기" class="text-black focus:outline-none">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <div class="flex-1 flex flex-col px-6 py-10 space-y-8 overflow-y-auto">
+            <a href="about.html" class="text-2xl font-bold text-gray-900 tracking-tighter uppercase flex justify-between items-center border-b border-gray-100 pb-4">
+                ABOUT <span class="text-gray-300 text-sm">01</span>
+            </a>
+            <a href="services.html" class="text-2xl font-bold text-gray-900 tracking-tighter uppercase flex justify-between items-center border-b border-gray-100 pb-4">
+                SERVICES <span class="text-gray-300 text-sm">02</span>
+            </a>
+            <a href="works.html" class="text-2xl font-bold text-gray-900 tracking-tighter uppercase flex justify-between items-center border-b border-gray-100 pb-4">
+                WORKS <span class="text-gray-300 text-sm">03</span>
+            </a>
+            <a href="contact.html" class="text-2xl font-bold text-gray-900 tracking-tighter uppercase flex justify-between items-center border-b border-gray-100 pb-4">
+                CONTACT <span class="text-gray-300 text-sm">04</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 2. 본문 영역 시작 -->
+    <main class="pt-32 pb-32 min-h-screen fade-in">
+        
+        <!-- 페이지 타이틀 -->
+        <section class="px-6 lg:px-24 mt-10 md:mt-20 mb-12 md:mb-20">
+            <div class="max-w-7xl mx-auto">
+                <h1 class="text-4xl md:text-5xl font-bold tracking-tighter leading-tight mb-6">
+                    Works
+                </h1>
+
+<h2 class="sr-only">프로젝트 목록</h2>
+                <div class="w-12 h-1 bg-[#E04006] mb-8"></div>
+            </div>
+        </section>
+
+        <!-- 포트폴리오 그리드 영역 -->
+        <section class="px-6 lg:px-24">
+            <div class="max-w-7xl mx-auto">
+                <div id="works-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-4">
+                    <!-- 자바스크립트가 자동으로 채워넣습니다 -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 3. 푸터 -->
+    <footer class="border-t border-gray-100 py-16 px-6">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center text-sm text-gray-500">
+            <div class="mb-4 md:mb-0">
+                <p class="font-semibold text-black">레아건축사사무소</p>
+                <p>대표 건축사 김준수</p><br>Copyright ⓒ 2026 by LEA Architecture. All Rights Reserved.
+            </div>
+            <div class="text-left md:text-right">
+                <p>CONTACT</p>
+                <p class="hover:text-black cursor-pointer">lea@leaarch.co.kr</p>
+            </div>
+        </div>
+    </footer>
+
+<!-- 자바스크립트: 데이터 렌더링 (SEO alt 속성 추가 완료) -->
+    <script>
+        const projectData = [
+            {
+                title: "원삼반도체단지 오피스텔 기획설계",
+                category: "Commercial & Office",
+                image: "images/projects/17.office/thumb.webp",
+                link: "projects/office.html",
+                alt: "레아건축사사무소 용인 처인구 원삼반도체단지 신축 오피스텔 기획설계 외관 디자인"
+            },
+            {
+                title: "프라이빗 레지던스",
+                category: "Residential Design",
+                image: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
+                link: "projects/private.html",
+                alt: "용인 광교 레아건축사사무소 고급 전원주택 프라이빗 단독주택 건축설계"
+            }, 
+            {
+                title: "기흥구 상하동 단독주택 리모델링",
+                category: "Residential Renovation",
+                image: "images/projects/16.sangha/thumb1.webp",
+                link: "projects/16.sangha.html",
+                alt: "용인 기흥구 상하동 노후 단독주택 리모델링 및 증축 건축설계 전경"
+            }, 
+            {
+                title: "행위허가_발코니확장",
+                category: "Residential Renovation",
+                image: "images/projects/15.balcony/thumb.webp",
+                link: "projects/15.balcony.html",
+                alt: "용인 아파트 발코니 확장 행위허가 대행 및 주거 인테리어 설계"
+            }, 
+            {
+                title: "한경대학교 외부승강기 설계용역",
+                category: "Public Facility Renovation",
+                image: "images/projects/14.lift/2.webp",
+                link: "projects/14.lift.html",
+                alt: "레아건축 안성 한경대학교 외부승강기 공공시설 증축 설계용역 조감도"
+            }, 
+            {
+                title: "처인구 맹리 단독주택",
+                category: "Residential Design",
+                image: "images/projects/13.mangri/thumb.webp",
+                link: "projects/13.mangri.html",
+                alt: "레아건축사사무소 용인 처인구 맹리 전원주택 맞춤형 고급 단독주택 건축설계"
+            }, 
+            {
+                title: "여주시 이호리 단독주택",
+                category: "Residential Design",
+                image: "images/projects/12.iho/thumb.webp",
+                link: "projects/12.iho.html",
+                alt: "경기도 여주시 이호리 모던 전원주택 단독주택 건축설계 및 파사드"
+            }, 
+            {
+                title: "기흥구 공세동 KG모빌리티",
+                category: "Commercial & Factory",
+                image: "images/projects/11.car/thumb.webp",
+                link: "projects/11.car.html",
+                alt: "용인 기흥구 공세동 KG모빌리티 상업시설 및 공장 업무시설 건축설계"
+            }, 
+            {
+                title: "처인구 남곡리 다세대주택",
+                category: "Residential Design",
+                image: "images/projects/10.namgok/thumb.webp",
+                link: "projects/10.namgok.html",
+                alt: "용인 처인구 남곡리 수익형 부동산 다세대주택 및 빌라 신축 설계"
+            }, 
+            {
+                title: "용인시 신대지구 오피스텔계획",
+                category: "Residential Design",
+                image: "images/projects/9.sindae/thumb.webp",
+                link: "projects/9.sindae.html",
+                alt: "용인 신대지구 주거형 오피스텔 신축 계획설계 마스터플랜"
+            }, 
+            {
+                title: "기흥구 중동 리모델링",
+                category: "Commercial Remodeling",
+                image: "images/projects/8.remodel/thumb.webp",
+                link: "projects/8.remodel.html",
+                alt: "용인 기흥구 중동 상가 근린생활시설 리모델링 건축설계 및 외관 디자인"
+            }, 
+            {
+                title: "창동 하나로클럽",
+                category: "Cultural Complex",
+                image: "images/projects/7.nh/thumb.webp",
+                link: "projects/7.nh.html",
+                alt: "서울 창동 하나로클럽 상업공간 및 대형 마트 문화복합공간 건축설계"
+            }, 
+            {
+                title: "양주옥정 단독주택단지",
+                category: "Residential Design",
+                image: "images/projects/6.okjeong/thumb.webp",
+                link: "projects/6.okjeong.html",
+                alt: "레아건축사사무소 양주 옥정신도시 타운하우스 고급 단독주택단지 마스터플랜"
+            }, 
+            {
+                title: "성내 레지던스",
+                category: "Residential Design",
+                image: "images/projects/5.sungnae/thumb.webp",
+                link: "projects/5.sungnae.html",
+                alt: "서울 강동구 성내동 레지던스 및 도심형 생활주택 신축 설계"
+            }, 
+            {
+                title: "오앤에스 근린생활시설",
+                category: "Commercial Complex",
+                image: "images/projects/4.ons/thumb.webp",
+                link: "projects/4.ons.html",
+                alt: "오앤에스 상가 근린생활시설 및 꼬마빌딩 건축설계 조감도"
+            }, 
+            {
+                title: "이안두드림 오피스텔",
+                category: "Residential Design",
+                image: "images/projects/3.iaan/thumb.webp",
+                link: "projects/3.iaan.html",
+                alt: "이안두드림 주거형 오피스텔 신축 설계 및 공간 디자인"
+            }, 
+            {
+                title: "안산시화반달섬 오피스텔",
+                category: "Residential Design",
+                image: "images/projects/2.bandal/thumb.webp",
+                link: "projects/2.bandal.html",
+                alt: "안산 시화반달섬 상업지구 대형 오피스텔 랜드마크 신축 건축설계"
+            }, 
+            {
+                title: "원희캐슬 지식산업센터",
+                category: "Cultural Complex",
+                image: "images/projects/1.castle/thumb.webp",
+                link: "projects/1.castle.html",
+                alt: "레아건축사사무소 용인 기흥 서천 원희캐슬 지식산업센터 및 상업시설 기획설계 외관 투시도"
+            }
+        ];
+
+   const worksGrid = document.getElementById('works-grid');
+
+        projectData.forEach(project => {
+            const itemHTML = `
+                <a href="${project.link}" class="relative group cursor-pointer block overflow-hidden aspect-[4/3] bg-gray-100 shadow-sm">
+                    <img src="${project.image}" alt="${project.alt}" loading="lazy" class="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-110">
+                    
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent md:bg-none md:bg-black/60 opacity-100 md:opacity-0 group-hover:opacity-100 transition-all duration-500 ease-in-out"></div>
+                    
+                    <div class="absolute inset-0 flex flex-col justify-end md:justify-center items-center text-center p-6 pb-8 md:p-6 opacity-100 md:opacity-0 group-hover:opacity-100 transition-all duration-500 ease-in-out translate-y-0 md:translate-y-4 group-hover:translate-y-0">
+                        <p class="text-[#E04006] font-semibold text-xs md:text-sm tracking-widest uppercase">${project.category}</p>
+                        <h3 class="text-white text-lg md:text-xl font-bold tracking-tight">${project.title}</h3>
+                    </div>
+                </a>
+            `;
+            worksGrid.innerHTML += itemHTML;
+        });
+
+    </script>
+
+    <!-- 자바스크립트: 모바일 햄버거 메뉴 작동 -->
+    <script>
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileCloseBtn = document.getElementById('mobile-close-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.remove('translate-x-full');
+        });
+
+        mobileCloseBtn.addEventListener('click', () => {
+            mobileMenu.classList.add('translate-x-full');
+        });
+    </script>
+</body>
+</html>
