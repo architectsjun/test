@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>가벼운 3D 메타버스 뷰어</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #111; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #canvas-container { width: 100vw; height: 100vh; display: block; }
+        
+        /* UI 스타일 */
+        #ui-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        
+        .top-bar { display: flex; gap: 10px; pointer-events: auto; flex-wrap: wrap; }
+        
+        .btn {
+            background: rgba(255, 255, 255, 0.8);
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+            backdrop-filter: blur(5px);
+        }
+        .btn:hover { background: #fff; transform: translateY(-2px); }
+        .btn-purple { background: rgba(147, 51, 234, 0.8); color: white; }
+        .btn-purple:hover { background: rgba(147, 51, 234, 1); }
+        
+        .file-input-wrapper { position: relative; overflow: hidden; display: inline-block; pointer-events: auto; }
+        .file-input-wrapper input[type=file] {
+            font-size: 100px; position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; height: 100%;
+        }
+
+        /* 로딩 스크린 */
+        #loading-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            color: white; display: none; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 100;
+            transition: opacity 0.5s; pointer-events: auto;
+        }
+        .spinner {
+            width: 50px; height: 50px; border: 5px solid #fff; border-top: 5px solid transparent;
+            border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* 정보 메세지 */
+        #info-msg {
+            position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.7); color: white; padding: 10px 20px;
+            border-radius: 20px; opacity: 0; transition: opacity 0.3s; pointer-events: none;
+        }
+
+        /* 컨트롤 설명 */
+        .controls-help {
+            position: absolute; bottom: 20px; left: 20px;
+            background: rgba(0,0,0,0.5); color: #fff; padding: 15px; border-radius: 10px;
+            font-size: 14px; line-height: 1.5; pointer-events: none;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        /* 모바일용 가상 조이스틱 (간단 버전) */
+        #mobile-controls {
+            display: none; position: absolute; bottom: 20px; width: calc(100% - 40px);
+            justify-content: space-between; pointer-events: auto; align-items: flex-end;
+        }
+        .d-pad, .action-btn { background: rgba(255,255,255,0.3); border-radius: 50%; touch-action: none; }
+        .d-pad { width: 120px; height: 120px; position: relative; }
+        .action-btn { width: 60px; height: 60px; display: flex; justify-content: center; align-items: center; font-weight: bold; color: white; }
+        @media (max-width: 768px) {
+            .controls-help { display: none; }
+            #mobile-controls { display: flex; }
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <div id="ui-layer">
+        <div class="top-bar">
+            <div class="file-input-wrapper">
+                <button class="btn">GLB 파일 업로드</button>
+                <input type="file" accept=".glb, .gltf" onchange="handleFileUpload(event)">
+            </div>
+            <div class="file-input-wrapper">
+                <button class="btn btn-purple">사진으로 공간 생성 (디오라마)</button>
+                <input type="file" accept="image/*" onchange="handleImageTo3D(event)">
+            </div>
+            <button class="btn" id="mode-btn" onclick="toggleMode()" style="pointer-events: auto;">모드: Walk</button>
+        </div>
+        
+        <div class="controls-help" id="controls-help">
+            <strong>[Walk 모드 조작]</strong><br>
+            화면 클릭 후 시점 드래그<br>
+            W, S : 앞/뒤 이동<br>
+            A, D : 좌/우 이동 (반전 적용됨)<br>
+            Space : 점프
+        </div>
+
+        <div id="mobile-controls">
+            <div class="d-pad" id="joystick">
+                <div style="position:absolute; top:5px; left:45px; width:30px; height:30px; background:rgba(255,255,255,0.5); border-radius:50%;" id="btn-w"></div>
+                <div style="position:absolute; bottom:5px; left:45px; width:30px; height:30px; background:rgba(255,255,255,0.5); border-radius:50%;" id="btn-s"></div>
+                <div style="position:absolute; top:45px; left:5px; width:30px; height:30px; background:rgba(255,255,255,0.5); border-radius:50%;" id="btn-a"></div>
+                <div style="position:absolute; top:45px; right:5px; width:30px; height:30px; background:rgba(255,255,255,0.5); border-radius:50%;" id="btn-d"></div>
+            </div>
+            <div class="action-btn" id="btn-jump">JUMP</div>
+        </div>
+    </div>
+
+    <div id="loading-screen">
+        <div class="spinner"></div>
+        <h2 id="loading-text">로딩 중...</h2>
+        <p id="loading-detail"></p>
+    </div>
+
+    <div id="info-msg">알림 메세지</div>
+
+    <!-- Three.js 라이브러리 및 플러그인 로드 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+    <!-- VR 지원 스크립트 -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/webxr/VRButton.js"></script>
+
+    <script>
+        // 전역 변수
+        let scene, camera, renderer, orbitControls;
+        let avatarGroup, currentWorldModel;
+        let isWalkMode = true;
+        let collisionMeshes = [];
+
+        // 물리/이동 변수
+        const velocity = new THREE.Vector3();
+        const direction = new THREE.Vector3();
+        let moveForward = false, moveBackward = false, moveLeft = false, moveRight = false, canJump = false;
+        let prevTime = performance.now();
+        const gravity = 30.0; // 중력
+        const moveSpeed = 15.0; // 걷기 속도
+        
+        // 마우스 룩 관련
+        let isDragging = false;
+        let yaw = 0, pitch = 0; // 시점 회전각
+
+        init();
+        animate();
+
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            // 1. 씬, 카메라 설정
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xa0a0a0);
+            scene.fog = new THREE.Fog(0xa0a0a0, 10, 200); // 뷰티풀한 안개 효과
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            
+            // 2. 렌더러 설정
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap; // 부드러운 그림자
+            renderer.xr.enabled = true; // VR 활성화
+            container.appendChild(renderer.domElement);
+
+            // VR 버튼 추가
+            if(typeof VRButton !== 'undefined') {
+                document.body.appendChild(VRButton.createButton(renderer));
+            }
+
+            // 3. 조명 설정 (깔끔한 빛과 그림자)
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
+            hemiLight.position.set(0, 200, 0);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(50, 100, -50);
+            dirLight.castShadow = true;
+            dirLight.shadow.camera.top = 50;
+            dirLight.shadow.camera.bottom = -50;
+            dirLight.shadow.camera.left = -50;
+            dirLight.shadow.camera.right = 50;
+            dirLight.shadow.mapSize.width = 2048;
+            dirLight.shadow.mapSize.height = 2048;
+            scene.add(dirLight);
+
+            // 4. 기본 지형 (그리드 + 바닥)
+            createBaseEnvironment();
+
+            // 5. 로봇 아바타 생성 (심플 형태)
+            createRobotAvatar();
+
+            // 6. Fly 모드용 오빗 컨트롤
+            orbitControls = new THREE.OrbitControls(camera, renderer.domElement);
+            orbitControls.enabled = !isWalkMode;
+            
+            // 7. 이벤트 리스너 등록
+            window.addEventListener('resize', onWindowResize);
+            document.addEventListener('keydown', onKeyDown);
+            document.addEventListener('keyup', onKeyUp);
+            
+            // Walk 모드 마우스 회전 제어
+            renderer.domElement.addEventListener('mousedown', (e) => { 
+                if(isWalkMode) isDragging = true; 
+            });
+            document.addEventListener('mouseup', () => { isDragging = false; });
+            document.addEventListener('mousemove', onMouseMove);
+
+            // 모바일 터치 이벤트 연결
+            setupMobileControls();
+        }
+
+        // 기본 지형 생성
+        function createBaseEnvironment() {
+            const mesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(200, 200),
+                new THREE.MeshStandardMaterial({ color: 0x999999, depthWrite: false })
+            );
+            mesh.rotation.x = -Math.PI / 2;
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+            collisionMeshes.push(mesh); // 바닥 충돌 추가
+
+            const grid = new THREE.GridHelper(200, 40, 0x000000, 0x000000);
+            grid.material.opacity = 0.2;
+            grid.material.transparent = true;
+            scene.add(grid);
+        }
+
+        // 심플한 로봇 아바타 생성 (피카츄 대체)
+        function createRobotAvatar() {
+            avatarGroup = new THREE.Group();
+            
+            // 1. 몸통
+            const bodyGeo = new THREE.BoxGeometry(0.6, 1.0, 0.6);
+            const bodyMat = new THREE.MeshStandardMaterial({color: 0xdddddd, roughness: 0.3});
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.position.y = 0.5; // 발을 0에 맞추기 위해
+            body.castShadow = true;
+            
+            // 2. 머리
+            const headGeo = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+            const headMat = new THREE.MeshStandardMaterial({color: 0xaaaaaa});
+            const head = new THREE.Mesh(headGeo, headMat);
+            head.position.y = 1.25;
+            head.castShadow = true;
+
+            // 3. 고글/바이저 (앞면을 식별하기 위함, 앞쪽은 -z 방향)
+            const visorGeo = new THREE.BoxGeometry(0.4, 0.15, 0.1);
+            const visorMat = new THREE.MeshStandardMaterial({color: 0x00ffff, emissive: 0x005555});
+            const visor = new THREE.Mesh(visorGeo, visorMat);
+            visor.position.set(0, 1.25, -0.26); // 얼굴 앞쪽에 부착
+
+            avatarGroup.add(body);
+            avatarGroup.add(head);
+            avatarGroup.add(visor);
+            
+            avatarGroup.position.set(0, 0, 0);
+            scene.add(avatarGroup);
+        }
+
+        // 키보드 입력 처리
+        function onKeyDown(event) {
+            if (!isWalkMode) return;
+            switch (event.code) {
+                case 'ArrowUp': case 'KeyW': moveForward = true; break;
+                case 'ArrowDown': case 'KeyS': moveBackward = true; break;
+                // 요구사항: A/D 키 반전
+                case 'KeyA': moveRight = true; break; // A키 누르면 오른쪽 이동
+                case 'KeyD': moveLeft = true; break;  // D키 누르면 왼쪽 이동
+                case 'ArrowLeft': moveLeft = true; break; // 화살표는 정상 유지
+                case 'ArrowRight': moveRight = true; break;
+                case 'Space': 
+                    if (canJump) { velocity.y += 10; canJump = false; }
+                    break;
+            }
+        }
+
+        function onKeyUp(event) {
+            if (!isWalkMode) return;
+            switch (event.code) {
+                case 'ArrowUp': case 'KeyW': moveForward = false; break;
+                case 'ArrowDown': case 'KeyS': moveBackward = false; break;
+                // 반전된 상태 해제
+                case 'KeyA': moveRight = false; break;
+                case 'KeyD': moveLeft = false; break;
+                case 'ArrowLeft': moveLeft = false; break;
+                case 'ArrowRight': moveRight = false; break;
+            }
+        }
+
+        // 마우스를 이용한 시점 회전 (Walk 모드)
+        function onMouseMove(event) {
+            if (!isWalkMode || !isDragging) return;
+            
+            const movementX = event.movementX || 0;
+            const movementY = event.movementY || 0;
+
+            yaw -= movementX * 0.005;
+            pitch -= movementY * 0.005;
+            
+            // 상하 시야각 제한
+            pitch = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, pitch));
+        }
+
+        // GLB 파일 업로드 처리
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            showLoading("모델 로딩 중...", file.name);
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const contents = e.target.result;
+                const loader = new THREE.GLTFLoader();
+                const dracoLoader = new THREE.DRACOLoader();
+                dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');
+                loader.setDRACOLoader(dracoLoader);
+
+                loader.parse(contents, '', function(gltf) {
+                    clearCurrentWorld();
+
+                    currentWorldModel = gltf.scene;
+                    
+                    currentWorldModel.traverse((child) => {
+                        if (child.isMesh) {
+                            child.castShadow = true;
+                            child.receiveShadow = true;
+                            collisionMeshes.push(child);
+                            if (child.material && child.material.map) {
+                                child.material.map.encoding = THREE.sRGBEncoding;
+                            }
+                        }
+                    });
+
+                    // 씬 중앙 정렬 보정
+                    const box = new THREE.Box3().setFromObject(currentWorldModel);
+                    const center = box.getCenter(new THREE.Vector3());
+                    
+                    currentWorldModel.position.x = -center.x;
+                    currentWorldModel.position.z = -center.z;
+                    currentWorldModel.position.y = -box.min.y; // 바닥 위에 올림
+
+                    scene.add(currentWorldModel);
+                    
+                    // 아바타를 모델 중앙 위로 이동
+                    avatarGroup.position.set(0, -box.min.y + 2, 0);
+
+                    hideLoading();
+                    showInfo("모델 로드 완료!");
+                });
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 사진 -> 공간 디오라마 생성 (수정된 버전)
+        function handleImageTo3D(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            showLoading("공간 투영 분석 중...", "사진의 원근과 톤을 분석하여 가상 스튜디오를 구성합니다.");
+
+            const imgUrl = URL.createObjectURL(file);
+            const img = new Image();
+            img.src = imgUrl;
+
+            img.onload = function() {
+                clearCurrentWorld();
+
+                const textureLoader = new THREE.TextureLoader();
+                textureLoader.load(imgUrl, function(texture) {
+                    currentWorldModel = new THREE.Group();
+
+                    const aspect = img.width / img.height;
+                    const wallHeight = 60; 
+                    const wallWidth = wallHeight * aspect;
+                    const wallDepth = -40; // 벽을 앞에 배치 (-z 방향)
+
+                    // [A] 뒷배경 (거대 원근 사진 벽)
+                    const wallGeo = new THREE.PlaneGeometry(wallWidth, wallHeight);
+                    const wallMat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+                    const wall = new THREE.Mesh(wallGeo, wallMat);
+                    wall.position.set(0, wallHeight / 2, wallDepth);
+                    currentWorldModel.add(wall);
+
+                    // [B] 이미지 하단 톤 분석을 통한 바닥 생성
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const sampleHeight = Math.max(1, Math.floor(img.height * 0.1)); // 하단 10% 추출
+                    canvas.width = img.width; 
+                    canvas.height = sampleHeight;
+                    
+                    ctx.drawImage(img, 0, img.height - sampleHeight, img.width, sampleHeight, 0, 0, canvas.width, canvas.height);
+                    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                    
+                    let r = 0, g = 0, b = 0;
+                    for (let i = 0; i < data.length; i += 4) {
+                        r += data[i]; g += data[i+1]; b += data[i+2];
+                    }
+                    const pixelCount = data.length / 4;
+                    const avgColorHex = new THREE.Color(`rgb(${Math.floor(r/pixelCount)}, ${Math.floor(g/pixelCount)}, ${Math.floor(b/pixelCount)})`);
+
+                    // 평면 바닥 생성
+                    const floorDepth = 150;
+                    const floorGeo = new THREE.PlaneGeometry(wallWidth * 3, floorDepth);
+                    const floorMat = new THREE.MeshStandardMaterial({ color: avgColorHex, roughness: 0.8, metalness: 0.1 });
+                    const floor = new THREE.Mesh(floorGeo, floorMat);
+                    floor.rotation.x = -Math.PI / 2;
+                    floor.position.set(0, 0, wallDepth + (floorDepth / 2));
+                    floor.receiveShadow = true;
+                    
+                    currentWorldModel.add(floor);
+                    collisionMeshes.push(floor);
+
+                    // [C] 공간 톤 동기화
+                    scene.background = avgColorHex;
+                    scene.fog = new THREE.FogExp2(avgColorHex.getHex(), 0.015);
+
+                    scene.add(currentWorldModel);
+
+                    // 아바타를 공간 중앙에 배치
+                    avatarGroup.position.set(0, 1, 0);
+                    avatarGroup.rotation.set(0, 0, 0);
+                    velocity.set(0, 0, 0);
+
+                    hideLoading();
+                    showInfo("가상 공간 구성이 완료되었습니다!");
+                });
+            };
+        }
+
+        function clearCurrentWorld() {
+            if (currentWorldModel) {
+                scene.remove(currentWorldModel);
+            }
+            // 기존 충돌 메쉬 중 바닥(Plane)이나 그리드를 제외한 업로드 모델 제거
+            collisionMeshes = collisionMeshes.filter(mesh => 
+                mesh.geometry && mesh.geometry.type === 'PlaneGeometry' && mesh.material.depthWrite === false
+            );
+        }
+
+        // 모드 전환
+        function toggleMode() {
+            isWalkMode = !isWalkMode;
+            orbitControls.enabled = !isWalkMode;
+            document.getElementById('mode-btn').innerText = isWalkMode ? "모드: Walk" : "모드: Fly";
+            
+            const helpText = document.getElementById('controls-help');
+            if (isWalkMode) {
+                helpText.innerHTML = "<strong>[Walk 모드 조작]</strong><br>화면 클릭 후 시점 드래그<br>W, S : 앞/뒤 이동<br>A, D : 좌/우 반전 이동<br>Space : 점프";
+                avatarGroup.visible = true; // 아바타 표시
+            } else {
+                helpText.innerHTML = "<strong>[Fly 모드 조작]</strong><br>마우스 드래그 : 회전/이동<br>스크롤 : 줌 인/아웃";
+                avatarGroup.visible = false; // Fly 모드에선 아바타 숨김
+            }
+        }
+
+        // UI 유틸리티
+        function showLoading(title, detail) {
+            document.getElementById('loading-text').innerText = title;
+            document.getElementById('loading-detail').innerText = detail;
+            const screen = document.getElementById('loading-screen');
+            screen.style.display = 'flex';
+            setTimeout(() => { screen.style.opacity = '1'; }, 10);
+        }
+
+        function hideLoading() {
+            const screen = document.getElementById('loading-screen');
+            screen.style.opacity = '0';
+            setTimeout(() => { screen.style.display = 'none'; }, 500);
+        }
+
+        function showInfo(msg) {
+            const info = document.getElementById('info-msg');
+            info.innerText = msg;
+            info.style.opacity = '1';
+            setTimeout(() => { info.style.opacity = '0'; }, 2000);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // 모바일 조작계 설정
+        function setupMobileControls() {
+            const bindTouch = (id, actionDown, actionUp) => {
+                const el = document.getElementById(id);
+                if(!el) return;
+                el.addEventListener('touchstart', (e) => { e.preventDefault(); actionDown(); }, {passive:false});
+                el.addEventListener('touchend', (e) => { e.preventDefault(); actionUp(); }, {passive:false});
+            };
+            bindTouch('btn-w', () => moveForward=true, () => moveForward=false);
+            bindTouch('btn-s', () => moveBackward=true, () => moveBackward=false);
+            bindTouch('btn-a', () => moveRight=true, () => moveRight=false); // 반전
+            bindTouch('btn-d', () => moveLeft=true, () => moveLeft=false);   // 반전
+            bindTouch('btn-jump', () => { if(canJump){ velocity.y += 10; canJump = false; } }, () => {});
+        }
+
+        // 렌더링 루프
+        function animate() {
+            renderer.setAnimationLoop(render);
+        }
+
+        function render() {
+            const time = performance.now();
+            const delta = (time - prevTime) / 1000;
+            prevTime = time;
+
+            if (isWalkMode) {
+                // 1. 아바타 회전 적용 (마우스 드래그 기반)
+                avatarGroup.rotation.y = yaw;
+
+                // 2. 이동 방향 벡터 계산 (카메라 시점이 아닌 아바타 정면 기준)
+                direction.z = Number( moveForward ) - Number( moveBackward );
+                direction.x = Number( moveRight ) - Number( moveLeft );
+                direction.normalize();
+
+                // 3. 속도 감쇠 및 적용
+                velocity.x -= velocity.x * 10.0 * delta;
+                velocity.z -= velocity.z * 10.0 * delta;
+                velocity.y -= gravity * delta; // 중력
+
+                if ( moveForward || moveBackward ) velocity.z -= direction.z * moveSpeed * delta;
+                if ( moveLeft || moveRight ) velocity.x -= direction.x * moveSpeed * delta;
+
+                // 아바타 이동 (로컬 좌표계 기준)
+                avatarGroup.translateX( velocity.x * delta );
+                avatarGroup.translateZ( velocity.z * delta );
+                avatarGroup.position.y += velocity.y * delta;
+
+                // 4. 간단한 레이캐스팅 충돌/바닥 감지
+                let isGrounded = false;
+                const avatarPos = avatarGroup.position.clone();
+                // 머리 높이에서 아래로 광선 발사
+                const raycaster = new THREE.Raycaster(new THREE.Vector3(avatarPos.x, avatarPos.y + 1, avatarPos.z), new THREE.Vector3(0, -1, 0));
+                const intersects = raycaster.intersectObjects(collisionMeshes, true);
+
+                if (intersects.length > 0) {
+                    const distance = intersects[0].distance;
+                    // 아바타 발바닥 위치 보정 (광선 시작점이 y+1 이므로 거리가 1 근처일때 충돌)
+                    if (distance <= 1.0) {
+                        velocity.y = Math.max(0, velocity.y); // 떨어지는 속도 정지
+                        avatarGroup.position.y = intersects[0].point.y; // 바닥에 딱 맞춤
+                        isGrounded = true;
+                        canJump = true;
+                    }
+                }
+
+                // 추락 방지 (임시 바닥)
+                if (avatarGroup.position.y < -10) {
+                    velocity.y = 0;
+                    avatarGroup.position.y = 0;
+                    canJump = true;
+                }
+
+                // 5. 3인칭 카메라 따라가기 (Lerp로 부드럽게)
+                // 아바타 뒤(-z), 위(+y)에 카메라 위치 설정
+                const offset = new THREE.Vector3(0, 2, 5); 
+                // 상하 회전(Pitch) 적용
+                offset.applyAxisAngle(new THREE.Vector3(1, 0, 0), pitch); 
+                // 좌우 회전(Yaw) 적용하여 월드 좌표로 변환
+                offset.applyMatrix4(avatarGroup.matrixWorld); 
+                
+                camera.position.lerp(offset, 0.1);
+                
+                // 카메라는 아바타 머리를 바라봄
+                const lookTarget = avatarGroup.position.clone().add(new THREE.Vector3(0, 1.5, 0));
+                camera.lookAt(lookTarget);
+
+            } else {
+                // Fly 모드 (OrbitControls)
+                orbitControls.update();
+            }
+
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>
